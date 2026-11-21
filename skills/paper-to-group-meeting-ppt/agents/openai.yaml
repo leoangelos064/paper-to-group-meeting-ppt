@@ -1,0 +1,4 @@
+interface:
+  display_name: "论文转组会汇报 PPT"
+  short_description: "保留认可图示、精修排版，并结合参考稿细节与论文证据制作中文组会 PPT"
+  default_prompt: "请使用 $paper-to-group-meeting-ppt 制作或升级论文组会 PPT，突出研究逻辑、中文图解和必要条件，并交付可编辑文件、预览及溯源。"

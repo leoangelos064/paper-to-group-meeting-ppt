@@ -1,0 +1,192 @@
+{
+  "version": 17,
+  "slide": {
+    "width": 13.333,
+    "height": 7.5,
+    "background": "FFFFFF"
+  },
+  "fonts": {
+    "title_preferred": [
+      "Microsoft YaHei",
+      "Source Han Sans SC",
+      "Noto Sans CJK SC"
+    ],
+    "body_preferred": [
+      "Microsoft YaHei",
+      "Source Han Sans SC",
+      "Noto Sans CJK SC"
+    ],
+    "latin_preferred": [
+      "Arial"
+    ],
+    "number_preferred": [
+      "Arial"
+    ],
+    "require_regular_and_bold": true,
+    "record_actual": true,
+    "acquire_missing_from_local_official_or_mirror": true,
+    "reload_and_render_after_install": true
+  },
+  "colors": {
+    "primary": "0B3DA9",
+    "text": "000000",
+    "muted": "5C6675",
+    "rule": "D6E0EF",
+    "conclusion": "0070C0",
+    "cover_title": "FF0000",
+    "emphasis": "C00000",
+    "highlight": "FFF2A8"
+  },
+  "typography": {
+    "title_pt": 32,
+    "section_label_pt": 12,
+    "body_pt": 20,
+    "diagram_body_pt": 20,
+    "caption_pt": 15,
+    "caption_min_pt": 14,
+    "conclusion_pt": 28,
+    "source_pt": 10,
+    "page_number_pt": 11,
+    "cover_title_pt": 40,
+    "identity_pt": 24,
+    "subheading_pt": 24,
+    "key_number_pt": 32,
+    "corner_summary_pt": 20,
+    "main_claim_pt": 26
+  },
+  "layout": {
+    "margin_x": 0.42,
+    "header_title_y": 0.16,
+    "header_rule_y": 0.82,
+    "result_image_y": 1.42,
+    "result_image_bottom": 5.43,
+    "caption_y": 5.57,
+    "caption_height": 0.57,
+    "conclusion_y": 6.26,
+    "conclusion_height": 0.75,
+    "footer_y": 7.15,
+    "result_positions_are_examples": true,
+    "conclusion_position_is_optional": true,
+    "content_bottom_in": 6.45
+  },
+  "panels": {
+    "preserve_source_default": true,
+    "aspect_preferred_range": [
+      2.0,
+      3.2
+    ],
+    "geometry_advisory_only": true,
+    "aspect_error_max": 0.005
+  },
+  "preview": {
+    "width": 1920,
+    "height": 1080
+  },
+  "emphasis": {
+    "selection": "semantic_from_slide_claim",
+    "red_text": "C00000",
+    "highlight_fill": "FFF2A8",
+    "yellow_text_on_dark_blue": "FFFF00",
+    "editable": true,
+    "preserve_text_and_conditions": true,
+    "record_per_content_page": true
+  },
+  "reference_visuals": {
+    "context_images_allowed": true,
+    "verify_reference_comparison": "when_user_designates_reference",
+    "vary_layout_by_content": true,
+    "record_reference_transfer": "for_reference_basis"
+  },
+  "cover": {
+    "mode": "paper_header_screenshot_minimal",
+    "preserve_journal_title_authors": true,
+    "exclude_abstract": true,
+    "image_fit": "contain",
+    "editable_chinese_topic_below": true,
+    "identity_values": "blank_unless_provided",
+    "allowed_native_text_names": [
+      "chinese-title",
+      "presenter",
+      "date",
+      "supervisor"
+    ],
+    "supplementary_bibliographic_text": false,
+    "supervisor": "include_when_user_requests"
+  },
+  "conclusion_style": {
+    "mode": "blue_band_white_text",
+    "bold": true,
+    "fill": "244C87",
+    "text_color": "FFFFFF",
+    "alignment": "center",
+    "preserve_band_and_sentence": true,
+    "y": 6.55,
+    "height": 0.61
+  },
+  "font_weights": {
+    "title": "bold",
+    "section_topic": "bold",
+    "key_body": "explicit_by_content_role",
+    "conclusion": "bold",
+    "conditions": "regular",
+    "source": "regular"
+  },
+  "header_roles": {
+    "left": "chapter_navigation",
+    "right": "formal_page_conclusion",
+    "local": "evidence_topic",
+    "bottom": "optional_additional_interpretation"
+  },
+  "notes": {
+    "mode": "concise_supplements",
+    "captions_once_per_figure": true,
+    "full_provenance": "external_trace"
+  },
+  "spacing": {
+    "basis": "visible_content_and_semantic_group",
+    "fixed_conclusion_position_required": false
+  },
+  "captions": {
+    "reuse_existing_title": true,
+    "grey_caption_slot_required": false,
+    "map_guide_to_actual_explanation": true
+  },
+  "focus": {
+    "record_actual_objects": true,
+    "visual_check_required": true
+  },
+  "revision_policy": {
+    "preserve_user_accepted_representation": true,
+    "default_existing_deck_scope": "layout_refinement",
+    "task_method_output_is_review_dimension_not_required_layout": true,
+    "structural_change_basis": [
+      "explicit_user_request",
+      "specific_scientific_or_content_problem"
+    ]
+  },
+  "lists": {
+    "native": true,
+    "marker": "square_or_number_by_logic",
+    "consistent_by_level": true
+  },
+  "sectional_layout": {
+    "total_header": "093F91",
+    "subgroup_header": "D7E9FC",
+    "border": "B8D3F1",
+    "native": true,
+    "requires_semantic_grouping": true
+  },
+  "diagram_choice": [
+    "ai_for_explanatory_scene",
+    "native_for_precise_process",
+    "mixed_when_each_has_a_role"
+  ],
+  "hierarchy": {
+    "shared_context_before_children": true,
+    "comparison_fields_align_by_role": true,
+    "inline_heading_before_explanation": true,
+    "nested_boxes_only_for_containment": true,
+    "frame_density_by_page_task": true,
+    "evidence_to_conclusion_consistency": true
+  }
+}
