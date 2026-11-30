@@ -1,14 +1,12 @@
 # 论文转组会汇报 PPT
 
-从论文 PDF 或 DOCX 制作、修改可编辑的中文学术组会 PPT，附全页预览和内容溯源。当前技能版本为 4.1。
+从论文 PDF 或 DOCX 制作、修改可编辑的中文学术组会 PPT，附全页预览和内容溯源。当前技能版本为 4.2。
 
 ## 安装与使用
 
 在 Codex 中使用 `$skill-installer` 安装：
 
 https://github.com/leoangelos064/paper-to-group-meeting-ppt/tree/main/skills/paper-to-group-meeting-ppt
-
-私有仓库需要使用有访问权限的 GitHub 账号。
 
 安装后输入：
 

@@ -26,9 +26,17 @@ def validate(pptx, manifest, trace, preview):
     def related_path(owner, target):
         return target.lstrip('/') if target.startswith('/') else posixpath.normpath(posixpath.join(posixpath.dirname(owner), target))
 
+    version_match = re.fullmatch(r'(\d+)\.(\d+)(?:\.(\d+))?', str(plan.get('skill_version', '2.0')))
+    require(version_match is not None, 'Invalid skill version')
+    version = tuple(int(part or 0) for part in version_match.groups()) if version_match else (0, 0, 0)
+
+    def at_least(major, minor):
+        return version >= (major, minor, 0)
+
     require(plan.get('structure_mode') in ('fixed', 'adaptive'), 'Unknown structure mode')
     pages = plan['pages']
     expected_count = plan['expected_total_slides']
+    require(isinstance(expected_count, int) and expected_count > 0, 'Expected slide count must be positive')
     require(len(pages) == expected_count, 'Page plan count mismatch')
     require([page['page'] for page in pages] == list(range(1, expected_count + 1)), 'Page plan order mismatch')
     figures = plan['figures']
@@ -44,26 +52,34 @@ def validate(pptx, manifest, trace, preview):
     require(design_basis in (None, 'standalone', 'reference'), 'Unknown visual design basis')
     if design_basis == 'standalone':
         require(bool(design.get('layout_rationale')), 'Missing standalone visual design rationale')
-    if plan.get('skill_version') in ('3.1', '3.2', '3.3', '3.4', '3.5', '3.6', '3.7', '3.8', '3.9', '4.0', '4.1'):
+    if at_least(3, 1):
         require(bool(design.get('reference_pages')) or bool(design.get('layout_rationale')), 'Missing visual design basis')
         require(bool(design.get('font_roles')), 'Missing font roles')
         for page in pages:
             require(bool(page.get('layout_family')) and bool(page.get('visual_purpose')), f'Page {page["page"]}: missing visual plan')
         for asset in plan.get('contextual_assets', []):
             require(bool(asset.get('source_url')) and bool(asset.get('purpose')) and bool(asset.get('attribution')), f'Context asset {asset.get("id")}: missing source or purpose')
-    check_legacy_transfers = design_basis is None and plan.get('skill_version') in (
-        '3.4', '3.5', '3.6', '3.7', '3.8', '3.9', '4.0', '4.1'
-    )
+    check_legacy_transfers = design_basis is None and at_least(3, 4)
     if design_basis == 'reference' or check_legacy_transfers:
         transfers = design.get('reference_transfer', [])
         require(bool(transfers), 'Missing reference detail transfer records')
         for item in transfers:
             require(all(item.get(key) for key in ('reference', 'method', 'target_pages', 'observable_change')), 'Incomplete reference detail transfer record')
+    if at_least(4, 2):
+        require(design.get('typography_profile') in ('standalone', 'reference', 'retained', 'custom'), 'Missing resolved typography profile')
     blocks = plan['blocks']
     block_ids = [block['id'] for block in blocks]
+    require(bool(blocks), 'No authored text blocks')
     require(len(set(block_ids)) == len(block_ids), 'Duplicate block IDs')
     planned_blocks = [block_id for page in pages for block_id in page.get('block_ids', [])]
     require(set(planned_blocks) == set(block_ids), 'Page/block coverage mismatch')
+    if at_least(4, 2):
+        require(len(planned_blocks) == len(set(planned_blocks)), 'Text block assigned to multiple pages')
+        for block in blocks:
+            require(any(page['page'] == block.get('page') and block['id'] in page.get('block_ids', []) for page in pages), f'{block["id"]}: block page differs from page plan')
+        for page in pages:
+            require(set(page.get('figure_ids', [])) <= set(figure_ids), f'Page {page["page"]}: unknown source figure ID')
+
     trace_text = Path(trace).read_text(encoding='utf-8')
     headings = set(re.findall(r'^##\s+(\w+)\s*$', trace_text, re.M))
     require(set(block_ids) <= headings, 'Missing trace block headings')
@@ -120,7 +136,7 @@ def validate(pptx, manifest, trace, preview):
             for figure_id in page.get('figure_ids', []):
                 prefix = 'figure:' + figure_id
                 require(any((name == prefix or name.startswith(prefix+':')) and obj.tag.endswith('pic') for name, obj in objects.items()), f'Page {index+1}: missing {figure_id}')
-        if plan.get('skill_version') in ('3.3', '3.4', '3.5', '3.6', '3.7', '3.8', '3.9', '4.0', '4.1'):
+        if at_least(3, 3):
             for page in pages:
                 emphasis = page.get('emphasis', {})
                 require(bool(emphasis.get('claim')), f'Page {page["page"]}: missing core claim')
@@ -149,7 +165,14 @@ def validate(pptx, manifest, trace, preview):
                         require(''.join(phrase.split()) in ''.join(''.join(colored).split()), f'Page {page["page"]}: emphasis color missing from phrase')
                     elif mode == 'yellow_fill':
                         color = obj.find('p:spPr/a:solidFill/a:srgbClr', NS)
-                        require(color is not None and color.get('val', '').upper() == 'FFF2A8', f'Page {page["page"]}: editable yellow fill missing')
+                        filled_shape = color is not None and color.get('val', '').upper() == 'FFF2A8'
+                        highlighted = []
+                        for run in obj.findall('.//a:r', NS):
+                            marker = run.find('a:rPr/a:highlight/a:srgbClr', NS)
+                            if marker is not None and marker.get('val', '').upper() == 'FFF2A8':
+                                highlighted.append(text(run))
+                        filled_runs = bool(phrase) and ''.join(phrase.split()) in ''.join(''.join(highlighted).split())
+                        require(filled_shape or filled_runs, f'Page {page["page"]}: editable yellow fill missing')
                     elif mode == 'evidence_outline':
                         color = obj.find('p:spPr/a:ln/a:solidFill/a:srgbClr', NS)
                         require(color is not None and color.get('val', '').upper() == 'C00000', f'Page {page["page"]}: evidence outline missing')
@@ -159,7 +182,7 @@ def validate(pptx, manifest, trace, preview):
                         require(''.join(phrase.split()) in ''.join(''.join(weighted).split()), f'Page {page["page"]}: emphasized weight missing')
                     else:
                         require(False, f'Page {page["page"]}: unsupported emphasis mode {mode}')
-        if plan.get('skill_version') in ('3.4', '3.5', '3.6', '3.7', '3.8', '3.9', '4.0', '4.1'):
+        if at_least(3, 4):
             for page in pages:
                 if page['role'] in ('cover', 'outline', 'backup'):
                     continue
@@ -169,7 +192,7 @@ def validate(pptx, manifest, trace, preview):
                 if obj is not None:
                     require(text(obj) == summary, f'Page {page["page"]}: corner conclusion differs from plan')
                 require(not re.search(r'[？?]', summary), f'Page {page["page"]}: corner requires a formal statement')
-        if plan.get('skill_version') in ('3.6', '3.7', '3.8', '3.9', '4.0', '4.1'):
+        if at_least(3, 6):
             for page in pages:
                 index = page['page']-1
                 objects = objects_by_page[index]
@@ -179,9 +202,15 @@ def validate(pptx, manifest, trace, preview):
                     require(name in objects, f'Page {page["page"]}: missing focus object {name}')
             for block_id in plan.get('caption_policy', {}).get('retired_display_ids', []):
                 require(not any('block:'+block_id in objects for objects in objects_by_page), f'Redundant display caption returned: {block_id}')
-        if plan.get('skill_version') in ('3.8', '3.9', '4.0', '4.1'):
+        if at_least(3, 8):
             for page in pages:
                 objects = objects_by_page[page['page']-1]
+                if at_least(4, 2) and page['role'] not in ('cover', 'outline', 'backup'):
+                    if page.get('conclusion_required', True):
+                        require(page.get('conclusion_style') == 'blue_band_white_text', f'Page {page["page"]}: complete blue-band conclusion required')
+                        require(bool(page.get('blue_conclusion_objects')), f'Page {page["page"]}: missing conclusion object mapping')
+                    else:
+                        require(bool(page.get('conclusion_exception_reason')), f'Page {page["page"]}: missing explicit conclusion exception basis')
                 for name in page.get('blue_conclusion_objects', []):
                     obj = objects.get(name)
                     require(obj is not None, f'Page {page["page"]}: missing complete blue conclusion {name}')
@@ -192,6 +221,28 @@ def validate(pptx, manifest, trace, preview):
                             fill = band.find('p:spPr/a:solidFill/a:srgbClr', NS) if band is not None else None
                             require(fill is not None and fill.get('val','').upper() == '244C87', f'Page {page["page"]}: missing blue conclusion band')
                             require(bool(colors) and all(c == 'FFFFFF' for c in colors), f'Page {page["page"]}: conclusion band text must be white')
+                            if at_least(4, 2):
+                                paragraphs = [para for para in obj.findall('.//a:p', NS) if text(para).strip()]
+                                require(bool(paragraphs) and all(para.find('a:pPr', NS) is not None and para.find('a:pPr', NS).get('algn') == 'ctr' for para in paragraphs), f'Page {page["page"]}: conclusion must be centered')
+                                for para in paragraphs:
+                                    default = para.find('a:pPr/a:defRPr', NS)
+                                    for run in para.findall('a:r', NS):
+                                        if not text(run).strip():
+                                            continue
+                                        prop = run.find('a:rPr', NS)
+                                        bold = prop.get('b') if prop is not None and prop.get('b') is not None else default.get('b') if default is not None else None
+                                        require(bold in ('1', 'true'), f'Page {page["page"]}: conclusion must be bold')
+                                def rect(shape):
+                                    off = shape.find('.//a:xfrm/a:off', NS) if shape is not None else None
+                                    ext = shape.find('.//a:xfrm/a:ext', NS) if shape is not None else None
+                                    return (int(off.get('x')), int(off.get('y')), int(ext.get('cx')), int(ext.get('cy'))) if off is not None and ext is not None else None
+                                outer, inner = rect(band), rect(obj)
+                                require(outer is not None and inner is not None, f'Page {page["page"]}: conclusion geometry missing')
+                                if outer is not None and inner is not None:
+                                    x, y, w, h = outer
+                                    tx, ty, tw, th = inner
+                                    require(tx >= x-9144 and ty >= y-9144 and tx+tw <= x+w+9144 and ty+th <= y+h+9144, f'Page {page["page"]}: conclusion text box extends outside band')
+
                         else:
                             require(bool(colors) and all(c in ('093F91','0070C0','0B3DA9','244C87') for c in colors), f'Page {page["page"]}: conclusion is not consistently blue')
                 if page.get('conclusion_style') == 'blue_band_white_text':
@@ -295,7 +346,13 @@ def validate(pptx, manifest, trace, preview):
             obj = objects_by_page[page-1].get(block.get('object_name', 'block:'+block['id']))
             require(obj is not None and obj.tag.endswith(('sp', 'graphicFrame')), f'{block["id"]}: missing native text object')
             if obj is not None:
-                require(''.join(block['final'].split()) in ''.join(text(obj).split()), f'{block["id"]}: final text mismatch')
+                expected_text, actual_text = ''.join(block['final'].split()), ''.join(text(obj).split())
+                if at_least(4, 2) and obj.tag.endswith('sp'):
+                    require(expected_text == actual_text, f'{block["id"]}: final text mismatch')
+                else:
+                    require(expected_text in actual_text, f'{block["id"]}: final text mismatch')
+                    if at_least(4, 2) and obj.tag.endswith('graphicFrame'):
+                        warnings.append(f'{block["id"]}: table text checked by containment; target cells require separate review')
         for figure in figures:
             require(figure.get('guide_block_id') in block_ids, f'{figure["id"]}: missing Chinese guide block')
             require(figure.get('condition_block_id') in block_ids, f'{figure["id"]}: missing condition block')

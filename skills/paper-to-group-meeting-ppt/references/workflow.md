@@ -2,7 +2,7 @@
 
 在任务工作目录维护manifest.json。建议字段如下，实际值来自材料。
 
-- schema_version为2，skill_version为4.1，layout_config_version为17。
+- schema_version为2，skill_version为4.2，layout_config_version为18。
 - structure_mode为fixed或adaptive，expected_total_slides为实际规划页数。
 - inputs记录path、role及sha256。primary为论文，editable_source为要修改的PPT，design_reference为版式参考。
 - paper记录title、authors、affiliations、journal、year、doi。
@@ -50,3 +50,13 @@
 分层与流程计划可记录pages[].section_objects、diagram_choice及content_bottom_in，design.font_roles须区分参考实值与本稿采用值。需保留的结论条先确定占用范围，验证上方内容不进入该区域。
 
 pages[].shared_layer_objects映射实际共有说明对象；inline_headings记录object_name、phrase和size_pt；comparison_fields记录同级字段role、labels及content。仅记录实际使用的页面，不强迫每页嵌套。
+
+
+## v4.2：明确样式与检查边界
+
+- `design.typography_profile` 为 `standalone`、`reference`、`retained` 或 `custom`，含义见layout.md。它与 `design.basis` 分工：前者选择字号配置，后者说明构图依据。
+- 本用户内容页默认 `conclusion_required=true`，`conclusion_style=blue_band_white_text`，`blue_conclusion_objects` 映射实际白字结论，背景仍命名为 `conclusion-band:<块ID>`。只有用户明确改样式时才设为false，并在 `conclusion_exception_reason` 记录当次依据。封面、提纲及备份页不强制加条。去重不构成删条理由。
+- 学术文字块默认一块对应一原生文本框；v4.2按保留大小写、数字及标点的完整文本核对，忽略排版空白。原生表格中一个块仅对应部分单元格时，记录其 `object_name`，由人工另核对目标单元格；不能声称已逐格验证。
+- 每个块只能归属其 `page` 声明的页面；图号、块ID和页面引用须一致。图内panel覆盖需要实际目检，现有结构脚本只检查图像对象，不证明panel像素完整。
+- 结果主张可用 `evidence_locator` 指向页码/图号/panel/行列，用 `claim_type` 区分实测、模型结果与讨论；对关键数字同步核对指标、单位、对象、基线、情景和方向。只给出一句结论而没有读图依据时，应补局部解读，而非仅换字体。
+- `review` 分别记录科学、文字、结构、逐页视觉及目标应用检查；未做的保留 `not_performed`。结构脚本不会根据版本字符串“自动免检”，新版本继续继承已有检查。机器检查不能认定视觉通过，也不能替代原论文核对。
